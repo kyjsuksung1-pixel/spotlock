@@ -1,0 +1,20 @@
+# 임시 진단용: Xcode/iOS 런타임 안의 FamilyControls 에러 문구가 어떤 에러 코드인지 찾는다.
+name: diag
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  strings:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Find FamilyControls error strings
+        run: |
+          set +e
+          roots="/Applications/Xcode*.app /Library/Developer/CoreSimulator"
+          for f in $(find $roots -path '*FamilyControls*' \( -name '*.strings' -o -name '*.loctable' -o -name '*.stringsdict' \) 2>/dev/null | grep -E '/(en|English|Base)\.lproj/|\.loctable$' | head -20); do
+            echo "=== $f"
+            plutil -convert xml1 -o - "$f" 2>/dev/null | grep -i -B2 -A2 -E 'one application|conflict|at a time' | head -60
+          done
+          echo "--- raw search"
+          grep -r -l -a "only one application" $(find $roots -path '*FamilyControls*' -maxdepth 12 -type d 2>/dev/null | head -50) 2>/dev/null | head

@@ -87,7 +87,30 @@ final class AppModel: ObservableObject {
         do {
             try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
         } catch {
-            message = "스크린타임 권한을 받지 못했어요: \(error.localizedDescription)"
+            let ns = error as NSError
+            let kind: String
+            if let fc = error as? FamilyControlsError {
+                switch fc {
+                case .restricted: kind = "restricted (기기 제한)"
+                case .unavailable: kind = "unavailable"
+                case .invalidAccountType: kind = "invalidAccountType (계정 종류)"
+                case .invalidArgument: kind = "invalidArgument"
+                case .authorizationConflict: kind = "authorizationConflict (다른 권한과 충돌)"
+                case .authorizationCanceled: kind = "authorizationCanceled (취소함)"
+                case .networkError: kind = "networkError (네트워크)"
+                case .authenticationMethodUnavailable: kind = "authenticationMethodUnavailable (암호 없음)"
+                @unknown default: kind = "unknown"
+                }
+            } else {
+                kind = "other"
+            }
+            let status = AuthorizationCenter.shared.authorizationStatus
+            message = """
+            스크린타임 권한을 받지 못했어요.
+            \(error.localizedDescription)
+
+            [진단] \(kind) · \(ns.domain) \(ns.code) · 현재 상태: \(String(describing: status))
+            """
         }
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         refresh()
