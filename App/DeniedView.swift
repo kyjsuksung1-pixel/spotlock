@@ -61,7 +61,7 @@ struct DeniedView: View {
                         Circle().fill(Theme.blue).frame(width: 20, height: 20)
                             .overlay(Circle().stroke(Color.white, lineWidth: 3))
                     }
-                    Text("나 · \(denial.needed)m 더")
+                    Text("나")
                         .font(.system(size: 14, weight: .heavy))
                         .monospacedDigit()
                         .foregroundStyle(.white)
