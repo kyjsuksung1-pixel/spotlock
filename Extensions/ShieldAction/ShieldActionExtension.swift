@@ -21,9 +21,11 @@ final class ShieldActionExtension: ShieldActionDelegate {
     private func respond(to action: ShieldAction, completionHandler: @escaping (ShieldActionResponse) -> Void) {
         switch action {
         case .primaryButtonPressed:
+            // SpotLock이 열리면 바로 위치 인증을 시작하도록 표시해 둔다
+            SharedStore.verifyRequestedAt = Date()
             let content = UNMutableNotificationContent()
-            content.title = "SpotLock 열기"
-            content.body = "여기를 눌러 위치를 확인하면, 스카 밖일 때 \(SpotLock.unlockMinutes)분 열려요."
+            content.title = "눌러서 인증하기"
+            content.body = "등록한 장소 밖이면 \(SpotLock.unlockMinutes / 60)시간 동안 열려요."
             content.sound = .default
             let request = UNNotificationRequest(
                 identifier: "spotlock.unlockPrompt",

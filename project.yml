@@ -14,7 +14,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1,2"
-    MARKETING_VERSION: "0.1"
+    MARKETING_VERSION: "0.2"
     CURRENT_PROJECT_VERSION: "1"
 
 schemes:
@@ -42,7 +42,7 @@ targets:
       properties:
         CFBundleDisplayName: SpotLock
         SpotLockAppGroup: $(APP_GROUP_ID)
-        NSLocationWhenInUseUsageDescription: 스카 밖에 있는지 확인할 때만 위치를 한 번 사용해요.
+        NSLocationWhenInUseUsageDescription: 등록한 장소 밖에 있는지 확인할 때와 장소를 등록할 때 위치를 사용해요.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

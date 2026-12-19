@@ -21,19 +21,19 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     }
 
     private func makeConfiguration() -> ShieldConfiguration {
-        let unlocks = SharedStore.unlocksToday
-        let subtitle = unlocks > 0
-            ? "스카 밖이라는 게 확인돼야 \(SpotLock.unlockMinutes)분 열려요.\n위치를 꺼도 열리지 않아요.\n오늘 해제 \(unlocks)번"
-            : "스카 밖이라는 게 확인돼야 \(SpotLock.unlockMinutes)분 열려요.\n위치를 꺼도 열리지 않아요."
+        let ink = UIColor(red: 0x15 / 255, green: 0x17 / 255, blue: 0x1C / 255, alpha: 1)
+        let muted = UIColor(red: 0x5B / 255, green: 0x61 / 255, blue: 0x6E / 255, alpha: 1)
+        let coral = UIColor(red: 0xEF / 255, green: 0x53 / 255, blue: 0x33 / 255, alpha: 1)
+        let icon = UIImage(systemName: "lock.fill")?.withTintColor(coral, renderingMode: .alwaysOriginal)
         return ShieldConfiguration(
-            backgroundBlurStyle: .systemUltraThinMaterialDark,
-            backgroundColor: UIColor(red: 0.04, green: 0.05, blue: 0.08, alpha: 1),
-            icon: UIImage(systemName: "lock.fill"),
-            title: ShieldConfiguration.Label(text: "지금은 잠겨 있어요", color: .white),
-            subtitle: ShieldConfiguration.Label(text: subtitle, color: UIColor(white: 0.75, alpha: 1)),
-            primaryButtonLabel: ShieldConfiguration.Label(text: "위치 확인 알림 받기", color: UIColor(red: 0.1, green: 0.07, blue: 0.02, alpha: 1)),
-            primaryButtonBackgroundColor: UIColor(red: 0.95, green: 0.72, blue: 0.29, alpha: 1),
-            secondaryButtonLabel: ShieldConfiguration.Label(text: "닫기", color: .white)
+            backgroundBlurStyle: .systemUltraThinMaterialLight,
+            backgroundColor: .white,
+            icon: icon,
+            title: ShieldConfiguration.Label(text: "SpotLock으로 잠겨 있어요", color: ink),
+            subtitle: ShieldConfiguration.Label(text: "등록한 장소 밖이라는 걸 인증하면\n1시간 동안 열려요", color: muted),
+            primaryButtonLabel: ShieldConfiguration.Label(text: "이 장소가 아님 인증하기", color: .white),
+            primaryButtonBackgroundColor: ink,
+            secondaryButtonLabel: ShieldConfiguration.Label(text: "닫기", color: muted)
         )
     }
 }

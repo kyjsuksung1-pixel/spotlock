@@ -1,19 +1,21 @@
 import FamilyControls
 import Foundation
 
-struct StudySpot: Codable, Equatable {
+/// 사용자가 이름을 붙여 등록한 장소. 이 반경 안에 있으면 앱이 열리지 않는다.
+struct Place: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var name: String
     var latitude: Double
     var longitude: Double
-    /// 이 반경 안은 "스카 안"으로 본다 (미터)
+    /// 미터
     var radius: Double
 }
 
-struct LockSchedule: Codable, Equatable {
-    var enabled = false
-    var startHour = 14
-    var startMinute = 0
-    var endHour = 22
-    var endMinute = 0
+/// 예전 버전의 "스카" 한 곳 (옮겨 담는 데만 쓴다)
+private struct LegacySpot: Codable {
+    var latitude: Double
+    var longitude: Double
+    var radius: Double
 }
 
 struct LogEntry: Codable, Identifiable, Equatable {
@@ -49,19 +51,14 @@ enum SharedStore {
         set { save("selection", newValue) }
     }
 
-    static var spot: StudySpot? {
-        get { load("spot", as: StudySpot.self) }
-        set { save("spot", newValue) }
+    static var places: [Place] {
+        get { load("places", as: [Place].self) ?? [] }
+        set { save("places", newValue) }
     }
 
-    static var schedule: LockSchedule {
-        get { load("schedule", as: LockSchedule.self) ?? LockSchedule() }
-        set { save("schedule", newValue) }
-    }
-
-    /// 잠금 중에는 앱 삭제도 막는다
+    /// 잠겨 있는 동안 기기의 앱 삭제도 막는다
     static var strictMode: Bool {
-        get { defaults.bool(forKey: "strictMode") }
+        get { defaults.object(forKey: "strictMode") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "strictMode") }
     }
 
@@ -73,16 +70,22 @@ enum SharedStore {
 
     // MARK: 상태
 
-    /// 지금 잠금 시간인가 (시간표 또는 수동 잠금)
-    static var lockActive: Bool {
-        get { defaults.bool(forKey: "lockActive") }
-        set { defaults.set(newValue, forKey: "lockActive") }
+    /// 잠금이 켜져 있는가. 켜져 있으면 기본은 잠김이고, 장소 밖임을 인증할 때만 잠깐 열린다.
+    static var armed: Bool {
+        get { defaults.bool(forKey: "armed") }
+        set { defaults.set(newValue, forKey: "armed") }
     }
 
-    /// 15분 해제가 끝나는 시각. nil이면 해제 중이 아님
+    /// 해제가 끝나는 시각. nil이면 해제 중이 아님
     static var unlockedUntil: Date? {
         get { defaults.object(forKey: "unlockedUntil") as? Date }
         set { defaults.set(newValue, forKey: "unlockedUntil") }
+    }
+
+    /// 잠긴 앱 화면에서 "이 장소가 아님 인증하기"를 누른 시각
+    static var verifyRequestedAt: Date? {
+        get { defaults.object(forKey: "verifyRequestedAt") as? Date }
+        set { defaults.set(newValue, forKey: "verifyRequestedAt") }
     }
 
     /// 스크린타임 권한을 받은 적이 있는가 (권한을 꺼버린 것을 감지하는 데 쓴다)
@@ -102,6 +105,22 @@ enum SharedStore {
         return max(0, SpotLock.emergencyPerMonth - used)
     }
 
+    // MARK: 예전 버전에서 옮기기
+
+    static func migrateIfNeeded() {
+        guard !defaults.bool(forKey: "migratedV2") else { return }
+        if places.isEmpty, let old = load("spot", as: LegacySpot.self) {
+            places = [Place(name: "스카", latitude: old.latitude, longitude: old.longitude, radius: old.radius)]
+        }
+        if defaults.bool(forKey: "lockActive") {
+            armed = true
+        }
+        defaults.removeObject(forKey: "spot")
+        defaults.removeObject(forKey: "schedule")
+        defaults.removeObject(forKey: "lockActive")
+        defaults.set(true, forKey: "migratedV2")
+    }
+
     // MARK: 기록
 
     static var log: [LogEntry] {
@@ -115,17 +134,13 @@ enum SharedStore {
         if entries.count > 300 { entries = Array(entries.prefix(300)) }
         log = entries
     }
-
-    static var unlocksToday: Int {
-        log.filter { $0.kind == LogKind.unlocked && Calendar.current.isDateInToday($0.date) }.count
-    }
 }
 
 enum LogKind {
     static let lockStarted = "잠금 시작"
-    static let lockEnded = "잠금 끝"
-    static let unlocked = "15분 해제"
-    static let denied = "해제 거절"
+    static let lockEnded = "잠금 끔"
+    static let unlocked = "1시간 열림"
+    static let denied = "인증 실패"
     static let relocked = "다시 잠김"
     static let emergency = "긴급 해제"
     static let authRevoked = "권한 해제 감지"

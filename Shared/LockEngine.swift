@@ -27,52 +27,62 @@ enum Shields {
 
 /// 잠금 규칙. 앱과 DeviceActivity 확장이 함께 쓴다.
 ///
-/// 원칙: 잠금 시간에는 "기본 잠김". 스카 밖이라는 게 증명될 때만 15분 열린다.
+/// 원칙: 잠금이 켜져 있으면 "기본 잠김". 등록한 모든 장소 밖이라는 게 증명될 때만 1시간 열린다.
 /// 위치를 끄거나, 위치가 부정확하거나, 가짜 위치면 증명 실패 → 잠김 유지.
 enum LockEngine {
-    static func startLock(reason: String) {
-        SharedStore.lockActive = true
+    static func arm() {
+        SharedStore.armed = true
         SharedStore.unlockedUntil = nil
         Shields.apply()
-        SharedStore.addLog(LogKind.lockStarted, reason)
+        SharedStore.addLog(LogKind.lockStarted)
     }
 
-    static func endLock(reason: String) {
-        SharedStore.lockActive = false
+    static func disarm(reason: String) {
+        SharedStore.armed = false
         SharedStore.unlockedUntil = nil
         Shields.clear()
-        DeviceActivityCenter().stopMonitoring([.relock, .manual])
+        DeviceActivityCenter().stopMonitoring([.relock])
         SharedStore.addLog(LogKind.lockEnded, reason)
     }
 
-    /// 15분 해제가 끝났을 때
-    static func relockAfterUnlock() {
-        guard SharedStore.lockActive else { return }
+    /// 해제 시간이 끝났거나 사용자가 직접 다시 잠글 때
+    static func relock(reason: String) {
+        guard SharedStore.armed else { return }
         SharedStore.unlockedUntil = nil
+        DeviceActivityCenter().stopMonitoring([.relock])
         Shields.apply()
-        SharedStore.addLog(LogKind.relocked, "\(SpotLock.unlockMinutes)분이 지났어요")
+        SharedStore.addLog(LogKind.relocked, reason)
+    }
+
+    /// 확장의 타이머가 끝났을 때. 그 사이 새로 연 해제가 있으면 건드리지 않는다.
+    static func relockFromTimer() {
+        if let until = SharedStore.unlockedUntil, until.timeIntervalSinceNow > 60 { return }
+        relock(reason: "\(SpotLock.unlockMinutes)분이 지났어요")
     }
 
     /// 앱이 열릴 때마다 호출. 확장이 늦게 깨어났더라도 여기서 바로잡는다.
     static func reconcile() {
-        guard SharedStore.lockActive else { return }
+        guard SharedStore.armed else { return }
         if let until = SharedStore.unlockedUntil {
-            if Date() >= until { relockAfterUnlock() }
+            if Date() >= until { relock(reason: "\(SpotLock.unlockMinutes)분이 지났어요") }
         } else {
             Shields.apply()
         }
     }
 
-    /// 스카 밖이 증명된 뒤 호출
-    static func grantTemporaryUnlock(detail: String) throws {
+    /// 장소 밖이 증명됐거나 긴급 해제가 끝났을 때
+    static func grantTemporaryUnlock(kind: String, detail: String) throws {
         let minutes = SpotLock.unlockMinutes
         try scheduleOneShot(.relock, minutes: minutes)
         SharedStore.unlockedUntil = Date().addingTimeInterval(TimeInterval(minutes * 60))
         Shields.clear()
-        SharedStore.addLog(LogKind.unlocked, detail)
+        SharedStore.addLog(kind, detail)
     }
 
-    // MARK: 일정
+    /// 예전 버전이 남긴 시간표·수동 잠금 감시를 끈다
+    static func stopLegacyMonitoring() {
+        DeviceActivityCenter().stopMonitoring([.legacyDaily, .legacyManual])
+    }
 
     /// 지금부터 minutes분 뒤에 끝나는 일회성 구간을 감시한다 (끝나면 확장의 intervalDidEnd가 불린다)
     static func scheduleOneShot(_ name: DeviceActivityName, minutes: Int) throws {
@@ -89,30 +99,5 @@ enum LockEngine {
         let center = DeviceActivityCenter()
         center.stopMonitoring([name])
         try center.startMonitoring(name, during: schedule)
-    }
-
-    /// 매일 반복되는 잠금 시간표를 등록한다
-    static func applyDailySchedule() throws {
-        let center = DeviceActivityCenter()
-        center.stopMonitoring([.daily])
-        let s = SharedStore.schedule
-        guard s.enabled else { return }
-        let schedule = DeviceActivitySchedule(
-            intervalStart: DateComponents(hour: s.startHour, minute: s.startMinute),
-            intervalEnd: DateComponents(hour: s.endHour, minute: s.endMinute),
-            repeats: true
-        )
-        try center.startMonitoring(.daily, during: schedule)
-    }
-
-    static func isNowInDailyWindow(_ s: LockSchedule = SharedStore.schedule, now: Date = Date()) -> Bool {
-        guard s.enabled else { return false }
-        let c = Calendar.current.dateComponents([.hour, .minute], from: now)
-        let current = (c.hour ?? 0) * 60 + (c.minute ?? 0)
-        let start = s.startHour * 60 + s.startMinute
-        let end = s.endHour * 60 + s.endMinute
-        if start == end { return false }
-        if start < end { return current >= start && current < end }
-        return current >= start || current < end // 자정을 넘기는 시간표
     }
 }
