@@ -1,0 +1,135 @@
+# XcodeGen 설정. 터미널에서 `xcodegen generate` 하면 SpotLock.xcodeproj가 만들어진다.
+# 바꿀 곳은 맨 아래 settings의 BUNDLE_PREFIX와 DEVELOPMENT_TEAM 두 줄뿐이다.
+name: SpotLock
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    BUNDLE_PREFIX: com.example            # ← 나만의 값으로 (예: com.minsu)
+    DEVELOPMENT_TEAM: ""                  # ← 유료 개발자 계정의 Team ID (Xcode에서 골라도 됨)
+    APP_GROUP_ID: group.$(BUNDLE_PREFIX).spotlock
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+
+schemes:
+  SpotLock:
+    build:
+      targets:
+        SpotLock: all
+    run:
+      config: Debug
+    archive:
+      config: Debug   # 실험용: OTA 빌드에도 "가짜 위치 허용" 테스트 토글이 들어간다
+
+targets:
+  SpotLock:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).spotlock
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: SpotLock
+        SpotLockAppGroup: $(APP_GROUP_ID)
+        NSLocationWhenInUseUsageDescription: 스카 밖에 있는지 확인할 때만 위치를 한 번 사용해요.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    entitlements:
+      path: App/SpotLock.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    dependencies:
+      - target: SpotLockMonitor
+      - target: SpotLockShield
+      - target: SpotLockShieldAction
+
+  SpotLockMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Extensions/Monitor
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).spotlock.monitor
+    info:
+      path: Extensions/Monitor/Info.plist
+      properties:
+        CFBundleDisplayName: SpotLockMonitor
+        SpotLockAppGroup: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).MonitorExtension
+    entitlements:
+      path: Extensions/Monitor/SpotLockMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+
+  SpotLockShield:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Extensions/Shield
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).spotlock.shield
+    info:
+      path: Extensions/Shield/Info.plist
+      properties:
+        CFBundleDisplayName: SpotLockShield
+        SpotLockAppGroup: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfigurationExtension
+    entitlements:
+      path: Extensions/Shield/SpotLockShield.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+
+  SpotLockShieldAction:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Extensions/ShieldAction
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).spotlock.shieldaction
+    info:
+      path: Extensions/ShieldAction/Info.plist
+      properties:
+        CFBundleDisplayName: SpotLockShieldAction
+        SpotLockAppGroup: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldActionExtension
+    entitlements:
+      path: Extensions/ShieldAction/SpotLockShieldAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)

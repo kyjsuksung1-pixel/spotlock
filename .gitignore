@@ -1,0 +1,16 @@
+# 빌드 결과물
+build/
+*.xcodeproj
+DerivedData/
+
+# 서명 비밀 파일: 절대 올리지 말 것
+*.p12
+*.p12.txt
+*.p8
+*.key
+*.cer
+*.pem
+*.csr
+*.mobileprovision
+
+.DS_Store
