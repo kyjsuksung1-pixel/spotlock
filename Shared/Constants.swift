@@ -12,7 +12,7 @@ enum SpotLock {
     /// 등록한 장소 밖임을 인증했을 때 열어 주는 시간(분)
     static let unlockMinutes = 60
     /// 한 달에 쓸 수 있는 긴급 해제 횟수
-    static let emergencyPerMonth = 1
+    static let emergencyPerMonth = 100
     /// 긴급 해제를 누르고 실제로 열리기까지 기다리는 시간(초)
     static let emergencyWaitSeconds = 30
     /// 이보다 부정확한 위치(미터)는 믿지 않는다 (실패하면 잠김 유지)
