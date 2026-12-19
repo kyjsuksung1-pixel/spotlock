@@ -58,7 +58,7 @@ enum SharedStore {
 
     /// 잠겨 있는 동안 기기의 앱 삭제도 막는다
     static var strictMode: Bool {
-        get { defaults.object(forKey: "strictMode") as? Bool ?? true }
+        get { defaults.bool(forKey: "strictMode") }
         set { defaults.set(newValue, forKey: "strictMode") }
     }
 
