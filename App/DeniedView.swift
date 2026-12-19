@@ -54,24 +54,6 @@ struct DeniedView: View {
                     }
                 }
             }
-            MapPolyline(coordinates: [denial.user, denial.target])
-                .stroke(Theme.ink, style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [2, 9]))
-            Annotation("", coordinate: denial.target) {
-                VStack(spacing: 6) {
-                    Label("\(denial.needed)m", systemImage: "lock.open.fill")
-                        .font(.system(size: 17, weight: .heavy))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .frame(height: 38)
-                        .background(Theme.ink, in: Capsule())
-                    Circle()
-                        .fill(Theme.green)
-                        .frame(width: 22, height: 22)
-                        .overlay(Circle().stroke(Color.white, lineWidth: 3))
-                }
-                .offset(y: -22)
-            }
             Annotation("", coordinate: denial.user) {
                 VStack(spacing: 4) {
                     ZStack {
@@ -79,14 +61,15 @@ struct DeniedView: View {
                         Circle().fill(Theme.blue).frame(width: 20, height: 20)
                             .overlay(Circle().stroke(Color.white, lineWidth: 3))
                     }
-                    Text("나")
-                        .font(.system(size: 12, weight: .bold))
+                    Text("나 · \(denial.needed)m 더")
+                        .font(.system(size: 14, weight: .heavy))
+                        .monospacedDigit()
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 10)
-                        .frame(height: 26)
+                        .padding(.horizontal, 12)
+                        .frame(height: 30)
                         .background(Theme.blue, in: Capsule())
                 }
-                .offset(y: 15)
+                .offset(y: 17)
             }
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
@@ -133,7 +116,9 @@ struct DeniedView: View {
                     }
                 }
                 .frame(height: 10)
-                Circle().fill(Theme.green).frame(width: 14, height: 14)
+                Image(systemName: "lock.open.fill")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Theme.coral)
             }
             .accessibilityElement()
             .accessibilityLabel("\(denial.needed)m 더 가면 열려요")
