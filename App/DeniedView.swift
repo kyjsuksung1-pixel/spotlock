@@ -39,22 +39,25 @@ struct DeniedView: View {
                     .foregroundStyle(Theme.coral.opacity(0.14))
                     .stroke(Theme.coral, lineWidth: 3)
             }
-            Annotation("", coordinate: labelPoint(for: denial.place)) {
-                Label(denial.place.name, systemImage: "lock.fill")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .frame(height: 32)
-                    .background(Theme.coral, in: Capsule())
+            ForEach(model.places) { place in
+                Annotation("", coordinate: place.coordinate, anchor: .bottom) {
+                    VStack(spacing: 2) {
+                        Label(place.name, systemImage: "lock.fill")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 12)
+                            .frame(height: 30)
+                            .background(Theme.coral, in: Capsule())
+                        Image(systemName: "mappin")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(Theme.coral)
+                    }
+                }
             }
             MapPolyline(coordinates: [denial.user, denial.target])
                 .stroke(Theme.ink, style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [2, 9]))
             Annotation("", coordinate: denial.target) {
                 VStack(spacing: 6) {
-                    Circle()
-                        .fill(Theme.green)
-                        .frame(width: 22, height: 22)
-                        .overlay(Circle().stroke(Color.white, lineWidth: 3))
                     Label("\(denial.needed)m", systemImage: "lock.open.fill")
                         .font(.system(size: 17, weight: .heavy))
                         .monospacedDigit()
@@ -62,8 +65,12 @@ struct DeniedView: View {
                         .padding(.horizontal, 12)
                         .frame(height: 38)
                         .background(Theme.ink, in: Capsule())
+                    Circle()
+                        .fill(Theme.green)
+                        .frame(width: 22, height: 22)
+                        .overlay(Circle().stroke(Color.white, lineWidth: 3))
                 }
-                .offset(y: 22)
+                .offset(y: -22)
             }
             Annotation("", coordinate: denial.user) {
                 VStack(spacing: 4) {
@@ -164,11 +171,6 @@ struct DeniedView: View {
     }
 
     // MARK: - 계산
-
-    /// 원 위쪽 가장자리 (이름표 자리)
-    private func labelPoint(for place: Place) -> CLLocationCoordinate2D {
-        CLLocationCoordinate2D(latitude: place.latitude + place.radius * 0.85 / 111_320, longitude: place.longitude)
-    }
 
     /// 장소 원과 목표 지점이 다 보이고, 아래 패널에 가리지 않게 조금 위로 올린 영역
     private func region(for denial: Denial) -> MKCoordinateRegion {
